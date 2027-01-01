@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090d12">
-  <meta name="description" content="VECTOR ARENA — first-person relay collection arena">
+  <meta name="description" content="VECTOR ARENA — original competitive control-point arena">
   <title>VECTOR ARENA</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <canvas id="gameCanvas" aria-label="3D arena"></canvas>
+  <canvas id="gameCanvas" aria-label="VECTOR ARENA 3D game"></canvas>
 
   <div class="top-hud">
     <div class="hud-brand"><span class="brand-mark">V</span><span>VECTOR <b>ARENA</b></span></div>
@@ -17,17 +17,34 @@
     <div class="hud-fps"><span id="fpsValue">--</span><small>FPS</small></div>
   </div>
 
+  <div id="matchHud" class="match-hud hidden">
+    <div class="team-score blue-score"><span>BLUE</span><strong id="blueScore">0</strong></div>
+    <div class="match-center"><div id="matchModeLabel">CONTROL POINTS</div><strong id="matchClock">05:00</strong><small id="roundStatus">CAPTURE THE ZONES</small></div>
+    <div class="team-score red-score"><span>RED</span><strong id="redScore">0</strong></div>
+  </div>
+
   <div id="gameHud" class="game-hud hidden">
-    <div class="center-marker"><i></i><i></i><i></i><i></i></div>
+    <div id="objectiveBar" class="objective-bar">
+      <div class="objective-chip" id="objectiveA"><b>A</b><span>NEUTRAL</span></div>
+      <div class="objective-chip" id="objectiveB"><b>B</b><span>NEUTRAL</span></div>
+      <div class="objective-chip" id="objectiveC"><b>C</b><span>NEUTRAL</span></div>
+    </div>
+    <div class="center-marker"></div>
     <div class="bottom-left">
-      <div class="hud-label">STAMINA</div>
-      <div class="shield-row"><span class="shield-icon">◆</span><strong>100</strong><small>ENERGY</small></div>
+      <div class="hud-label">YOUR TEAM</div>
+      <div class="team-name-row"><span id="teamDot" class="team-dot blue-dot"></span><strong id="teamName">BLUE TEAM</strong></div>
+      <div class="team-sub" id="playerNameHud">RANGER</div>
     </div>
     <div class="bottom-right">
-      <div class="hud-label">RELAY ORBS</div>
-      <div class="score-row"><strong id="scoreValue">000</strong><small>COLLECTED</small></div>
+      <div class="hud-label">OBJECTIVES CAPTURED</div>
+      <div class="score-row"><strong id="personalScore">000</strong><small>POINTS</small></div>
     </div>
     <div id="statusMessage" class="status-message"></div>
+  </div>
+
+  <div id="scoreboard" class="scoreboard hidden">
+    <div class="scoreboard-title">MATCH ROSTER <span>HOLD TAB</span></div>
+    <div class="roster-columns"><div><b class="blue-text">BLUE TEAM</b><div id="blueRoster"></div></div><div><b class="red-text">RED TEAM</b><div id="redRoster"></div></div></div>
   </div>
 
   <div id="menu" class="menu-layer">
@@ -36,38 +53,46 @@
       <header class="menu-header">
         <div class="brand-lockup">
           <div class="brand-mark big">V</div>
-          <div><div class="brand-name">VECTOR <span>ARENA</span></div><div class="brand-sub">MULTIPLAYER ARENA EXPERIENCE</div></div>
+          <div><div class="brand-name">VECTOR <span>ARENA</span></div><div class="brand-sub">COMPETITIVE CONTROL SIMULATION</div></div>
         </div>
-        <div class="build-tag"><span class="live-dot"></span> PRE-ALPHA <b>0.1.0</b></div>
+        <div class="build-tag"><span class="live-dot"></span> EARLY ACCESS <b>0.2.0</b></div>
       </header>
 
       <section class="menu-content">
         <div class="menu-copy">
-          <div class="eyebrow"><span></span> EXPLORE. COLLECT. CONNECT.</div>
-          <h1>ENTER THE<br><em>ARENA.</em></h1>
-          <p class="lead">A fast, lightweight first-person arena. Explore the course, collect floating relay orbs, tune your visuals, or meet other players.</p>
+          <div class="eyebrow"><span></span> MOVE. COORDINATE. CONTROL.</div>
+          <h1>OWN THE<br><em>ARENA.</em></h1>
+          <p class="lead">A fast first-person team arena. Race for control zones, coordinate with your team, and tune performance for your PC.</p>
+
+          <div class="mode-picker">
+            <button id="controlModeButton" class="mode-option selected"><span class="mode-icon">◎</span><span><b>CONTROL</b><small>TEAM OBJECTIVES</small></span><i>●</i></button>
+            <button id="practiceModeButton" class="mode-option"><span class="mode-icon">◇</span><span><b>PRACTICE</b><small>EXPLORE THE MAP</small></span><i>●</i></button>
+          </div>
+
           <div class="menu-actions">
-            <button id="playButton" class="primary-button"><span class="play-triangle">▶</span> START TRAINING <b>↗</b></button>
+            <button id="playButton" class="primary-button"><span class="play-triangle">▶</span> PLAY NOW <b>↗</b></button>
             <button id="settingsButton" class="secondary-button"><span>⚙</span> GRAPHICS & SETTINGS</button>
           </div>
-          <div class="control-hint"><span>W A S D</span> MOVE <i></i> <span>MOUSE</span> LOOK <i></i> <span>SPACE</span> JUMP
-          </div>
+          <div class="control-hint"><span>W A S D</span> MOVE <i></i> <span>MOUSE</span> LOOK <i></i> <span>SHIFT</span> SPRINT <i></i> <span>SPACE</span> JUMP</div>
         </div>
 
         <aside class="right-panel">
-          <div class="panel-topline"><span>01 / SESSION</span><span class="panel-line"></span></div>
+          <div class="panel-topline"><span>01 / CURRENT MODE</span><span class="panel-line"></span></div>
           <div class="session-card">
             <div class="session-art"><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div><div class="art-core">V</div><div class="art-cross">+</div></div>
-            <div class="session-info"><div class="session-title">RELAY RUN</div><div class="session-meta">SOLO / MULTIPLAYER <span>•</span> ORB COLLECTION</div></div>
+            <div class="session-info"><div class="session-title" id="modeCardTitle">CONTROL POINTS</div><div class="session-meta" id="modeCardMeta">3 ZONES <span>•</span> TEAM SCORE</div></div>
             <div class="session-ready">READY</div>
           </div>
-          <div class="panel-topline multi-top"><span>02 / MULTIPLAYER</span><span class="panel-line"></span></div>
+
+          <div class="panel-topline multi-top"><span>02 / PLAYER ID</span><span class="panel-line"></span></div>
           <div class="network-card">
-            <label for="serverAddress">SERVER ADDRESS</label>
-            <input id="serverAddress" type="text" spellcheck="false" placeholder="Автоматически: локальный сервер" value="">
+            <label for="nickname">CALLSIGN</label>
+            <input id="nickname" type="text" maxlength="16" spellcheck="false" placeholder="RANGER" value="RANGER">
+            <label for="serverAddress" class="server-label">SERVER ADDRESS</label>
+            <input id="serverAddress" type="text" spellcheck="false" placeholder="Local server / ws://host:port" value="">
             <div id="hostAddressInfo" class="host-info">LOCAL SERVER STARTS WITH THE GAME</div>
             <div class="network-actions"><button id="connectButton" class="connect-button">CONNECT</button><span id="playerCount">0 PLAYERS ONLINE</span></div>
-            <p>Локальный сервер запускается вместе с игрой. Для подключения друга укажите адрес доступного сервера.</p>
+            <p>One player hosts the session. Friends connect using the host's network address shown here.</p>
           </div>
         </aside>
       </section>
@@ -79,13 +104,13 @@
           <div class="setting-card"><div class="setting-label"><label for="renderScale">RENDER SCALE</label><output id="renderScaleValue">85%</output></div><input id="renderScale" type="range" min="50" max="100" step="5" value="85"><p>Lower values can improve performance on slower PCs.</p></div>
           <div class="setting-card"><div class="setting-label"><label for="fovRange">FIELD OF VIEW</label><output id="fovValue">90°</output></div><input id="fovRange" type="range" min="65" max="110" step="1" value="90"><p>Changes the camera's viewing angle.</p></div>
           <div class="setting-card toggle-card"><div><label for="shadowsToggle">DYNAMIC SHADOWS</label><p>Turn off to reduce GPU work.</p></div><input id="shadowsToggle" type="checkbox" checked></div>
-          <div class="setting-card toggle-card"><div><label for="effectsToggle">ARENA EFFECTS</label><p>Decorative glow and pulse effects.</p></div><input id="effectsToggle" type="checkbox" checked></div>
+          <div class="setting-card toggle-card"><div><label for="effectsToggle">ARENA EFFECTS</label><p>Decorative glow and zone beams.</p></div><input id="effectsToggle" type="checkbox" checked></div>
           <div class="setting-card toggle-card"><div><label for="fpsToggle">SHOW FPS COUNTER</label><p>Display the live frame rate.</p></div><input id="fpsToggle" type="checkbox" checked></div>
         </div>
         <div class="settings-footer"><span>SETTINGS APPLY IMMEDIATELY</span><button id="doneSettings" class="primary-button small-button">DONE <b>✓</b></button></div>
       </section>
 
-      <footer class="menu-footer"><span>VECTOR ARENA <b>© 2027</b></span><span>ORIGINAL PROTOTYPE <i></i> THREE.JS</span><a href="https://github.com/hojimi1337-create/surser-strike-" target="_blank" rel="noreferrer">SOURCE ↗</a></footer>
+      <footer class="menu-footer"><span>VECTOR ARENA <b>© 2027</b></span><span>ORIGINAL GAME <i></i> THREE.JS</span><a href="https://github.com/hojimi1337-create/surser-strike-" target="_blank" rel="noreferrer">SOURCE ↗</a></footer>
     </main>
   </div>
 
