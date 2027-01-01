@@ -2,12 +2,13 @@
 #include "stb_image.h"
 
 #define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
 #define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
-#include <windows.h>
-#include <GL/gl.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <windows.h>
+#include <GLFW/glfw3.h>
+#include <GL/gl.h>
 
 #include <algorithm>
 #include <array>
