@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 const $ = (id) => document.getElementById(id);
+const desktopMode = new URLSearchParams(location.search).has('desktop');
 const canvas = $('gameCanvas');
 const menu = $('menu');
 const gameHud = $('gameHud');
@@ -203,7 +204,7 @@ function collectOrb(orb) {
   orb.group.visible = false;
   score += 1;
   updateScore();
-  const message = $('hitMessage');
+  const message = $('statusMessage');
   message.textContent = 'RELAY ORB COLLECTED +1';
   message.style.opacity = '1';
   window.setTimeout(() => { message.style.opacity = '0'; }, 650);
@@ -316,12 +317,13 @@ function connectMultiplayer() {
     const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
     address = scheme + '//' + location.host;
   }
-  if (!address.startsWith('ws://') && !address.startsWith('wss://')) {
+  if (address.startsWith('http://')) {
+    address = 'ws://' + address.slice(7);
+  } else if (address.startsWith('https://')) {
+    address = 'wss://' + address.slice(8);
+  } else if (!address.startsWith('ws://') && !address.startsWith('wss://')) {
     address = (location.protocol === 'https:' ? 'wss://' : 'ws://') + address;
   }
-  if (address.startsWith('http://')) address = 'ws://' + address.slice(7);
-  if (address.startsWith('https://')) address = 'wss://' + address.slice(8);
-  if (address.startsWith('https://')) address = 'wss://' + address.slice(8);
   if (!address.endsWith('/ws')) address = address.replace(/\/$/, '') + '/ws';
 
   try {
@@ -349,7 +351,7 @@ function connectMultiplayer() {
     if (packet.type === 'snapshot') updateRemotePlayers(packet.players || []);
   });
   socket.addEventListener('close', () => {
-    networkStatus.textContent = 'OFFLINE TRAINING';
+    networkStatus.textContent = desktopMode ? 'LOCAL SERVER READY' : 'OFFLINE TRAINING';
     $('connectButton').textContent = 'CONNECT';
     localPlayerId = null;
     clearRemotePlayers();
@@ -358,7 +360,7 @@ function connectMultiplayer() {
   });
   socket.addEventListener('error', () => {
     networkStatus.textContent = 'CONNECTION ERROR';
-    showToast('Server unavailable. Start the Node server first.');
+    showToast('Server unavailable. Check the address and network.');
   });
 }
 
@@ -460,9 +462,12 @@ function bindSettings() {
 
 bindSettings();
 init();
-if (new URLSearchParams(location.search).has('desktop')) {
+if (desktopMode) {
+  const params = new URLSearchParams(location.search);
+  const host = params.get('host') || '127.0.0.1';
+  const port = params.get('port') || location.port;
   networkStatus.textContent = 'LOCAL SERVER READY';
-  $('hostAddressInfo').textContent = 'LOCAL SERVER READY • PORT ' + location.port;
+  $('hostAddressInfo').textContent = 'LAN SERVER • ' + host + ':' + port;
   $('serverAddress').placeholder = 'Auto-connect to this PC';
 }
 showToast('Arena ready — collect the floating relay orbs');
