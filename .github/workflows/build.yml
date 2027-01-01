@@ -43,6 +43,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PULSE-ARENA-Windows
-          path: build/bin/PulseArena.exe
+          path: build/bin/Release/PulseArena.exe
           if-no-files-found: error
           retention-days: 30
