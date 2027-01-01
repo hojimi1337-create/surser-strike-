@@ -38,7 +38,7 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
   }));
 
   const game = {
-    status: 'active',
+    status: 'waiting',
     timeRemaining: MATCH_LENGTH,
     scores: { BLUE: 0, RED: 0 },
     winner: null,
@@ -137,7 +137,7 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
   }
 
   function resetMatch() {
-    game.status = 'active';
+    game.status = players.size >= 2 ? 'active' : 'waiting';
     game.timeRemaining = MATCH_LENGTH;
     game.scores = { BLUE: 0, RED: 0 };
     game.winner = null;
@@ -211,11 +211,17 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
   });
 
   let elapsed = 0;
+  let broadcastElapsed = 0;
   const tickMs = 100;
   const timer = setInterval(() => {
     const dt = tickMs / 1000;
 
-    if (game.status === 'active') {
+    if (game.status === 'waiting') {
+      if (players.size >= 2) game.status = 'active';
+    } else if (game.status === 'active') {
+      if (players.size < 2) {
+        game.status = 'waiting';
+      } else {
       game.timeRemaining = Math.max(0, game.timeRemaining - dt);
 
       for (const point of points) {
@@ -268,8 +274,10 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
         game.status = 'ended';
         game.winner = game.scores.BLUE > game.scores.RED ? 'BLUE' :
           game.scores.RED > game.scores.BLUE ? 'RED' : 'DRAW';
+        elapsed = 0;
       }
-    } else {
+      }
+    } else if (game.status === 'ended') {
       elapsed += dt;
       if (elapsed >= 10) {
         elapsed = 0;
@@ -277,7 +285,11 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
       }
     }
 
-    if (Math.floor(elapsed * 10) % 2 === 0) sendState();
+    broadcastElapsed += dt;
+    if (broadcastElapsed >= 0.2) {
+      broadcastElapsed = 0;
+      sendState();
+    }
   }, tickMs);
   timer.unref?.();
 
