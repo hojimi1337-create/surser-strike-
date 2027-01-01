@@ -6,9 +6,6 @@
   <meta name="theme-color" content="#090d12">
   <meta name="description" content="VECTOR ARENA — original browser-based arena FPS prototype">
   <title>VECTOR ARENA</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -67,9 +64,10 @@
           <div class="panel-topline multi-top"><span>02 / MULTIPLAYER</span><span class="panel-line"></span></div>
           <div class="network-card">
             <label for="serverAddress">SERVER ADDRESS</label>
-            <input id="serverAddress" type="text" spellcheck="false" placeholder="ws://localhost:3000" value="">
+            <input id="serverAddress" type="text" spellcheck="false" placeholder="Автоматически: локальный сервер" value="">
+            <div id="hostAddressInfo" class="host-info">LOCAL SERVER STARTS WITH THE GAME</div>
             <div class="network-actions"><button id="connectButton" class="connect-button">CONNECT</button><span id="playerCount">0 PLAYERS ONLINE</span></div>
-            <p>Connect to a running VECTOR ARENA server. Hosting is separate from GitHub Pages.</p>
+            <p>Локальный сервер запускается вместе с игрой. Для подключения друга укажите адрес доступного сервера.</p>
           </div>
         </aside>
       </section>
@@ -92,6 +90,6 @@
   </div>
 
   <div id="toast" class="toast hidden" role="status"></div>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/dist/main.bundle.js"></script>
 </body>
 </html>
