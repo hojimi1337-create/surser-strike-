@@ -1,0 +1,41 @@
+name: Build VECTOR ARENA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate JavaScript
+        run: npm run check
+
+      - name: Package game
+        run: |
+          mkdir -p package
+          cp -r index.html src server README.md package.json package/
+          cd package
+          zip -r ../VECTOR-ARENA.zip .
+
+      - name: Upload downloadable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: VECTOR-ARENA
+          path: VECTOR-ARENA.zip
+          retention-days: 30
