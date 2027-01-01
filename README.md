@@ -15,7 +15,7 @@
 
 ## Скачать Windows EXE
 
-Открой вкладку **Actions**, выбери последний успешный запуск **Build PROJECT STRIKE**, затем скачай артефакт **PULSE-ARENA-Windows**. Внутри находится один файл `ProjectStrike.exe`. Его можно запустить двойным щелчком.
+Открой вкладку **Actions**, выбери последний успешный запуск **Build PROJECT STRIKE**, затем скачай артефакт **PROJECT-STRIKE-Windows**. Внутри находится один файл `ProjectStrike.exe`. Его можно запустить двойным щелчком.
 
 Запуск сборки также доступен через **Actions → Build PROJECT STRIKE → Run workflow**.
 
