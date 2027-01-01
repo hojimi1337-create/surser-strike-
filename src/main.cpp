@@ -286,13 +286,39 @@ std::vector<float> makeCubeVertices() {
 
 GLuint loadOptionalTexture() {
     const std::filesystem::path path = std::filesystem::current_path() / "assets" / "floor.png";
-    if (!std::filesystem::exists(path)) return 0;
+    int width = 128;
+    int height = 128;
+    stbi_uc* loadedPixels = nullptr;
+    std::vector<stbi_uc> generatedPixels;
 
-    int width = 0, height = 0, channels = 0;
-    stbi_uc* pixels = stbi_load(path.string().c_str(), &width, &height, &channels, 4);
+    if (std::filesystem::exists(path)) {
+        int channels = 0;
+        loadedPixels = stbi_load(path.string().c_str(), &width, &height, &channels, 4);
+        if (!loadedPixels) {
+            std::fprintf(stderr, "Не удалось загрузить пользовательскую текстуру пола: %s\\n",
+                         stbi_failure_reason());
+        }
+    }
+
+    const stbi_uc* pixels = loadedPixels;
     if (!pixels) {
-        std::fprintf(stderr, "Не удалось загрузить текстуру пола: %s\n", stbi_failure_reason());
-        return 0;
+        generatedPixels.resize(static_cast<std::size_t>(width * height * 4));
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                const int cellX = x % 32;
+                const int cellY = y % 32;
+                const int tile = ((x / 32) + (y / 32)) % 2;
+                const int seam = (cellX < 2 || cellY < 2) ? 1 : 0;
+                const int grain = ((x * 17 + y * 31 + x * y * 3) % 13) - 6;
+                const int base = (tile ? 72 : 80) + grain - seam * 13;
+                const std::size_t index = static_cast<std::size_t>((y * width + x) * 4);
+                generatedPixels[index + 0] = static_cast<stbi_uc>(std::clamp(base, 0, 255));
+                generatedPixels[index + 1] = static_cast<stbi_uc>(std::clamp(base + 7, 0, 255));
+                generatedPixels[index + 2] = static_cast<stbi_uc>(std::clamp(base + 10, 0, 255));
+                generatedPixels[index + 3] = 255;
+            }
+        }
+        pixels = generatedPixels.data();
     }
 
     GLuint texture = 0;
@@ -303,7 +329,7 @@ GLuint loadOptionalTexture() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-    stbi_image_free(pixels);
+    if (loadedPixels) stbi_image_free(loadedPixels);
     return texture;
 }
 
@@ -1201,7 +1227,7 @@ struct Game {
         if (state == GameState::Playing) {
             renderHud();
         } else if (state == GameState::Menu) {
-            renderMenu("ИМПУЛЬСНАЯ АРЕНА", "АРКАДНЫЙ РЕЖИМ  •  КТ ПРОТИВ Т",
+            renderMenu("PROJECT STRIKE", "КОМАНДНАЯ АРЕНА  •  КТ ПРОТИВ Т",
                        "ОТМЕЧАЙ ЦЕЛИ И ЗАРАБАТЫВАЙ ОЧКИ");
         } else if (state == GameState::Paused) {
             renderMenu("ПАУЗА", "МАТЧ ПРИОСТАНОВЛЕН",
@@ -1222,7 +1248,7 @@ struct Game {
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        window = glfwCreateWindow(1280, 720, "Импульсная арена", nullptr, nullptr);
+        window = glfwCreateWindow(1280, 720, "PROJECT STRIKE — тактическая арена", nullptr, nullptr);
         if (!window) {
             glfwTerminate();
             return false;
@@ -1253,7 +1279,7 @@ struct Game {
     int run() {
         if (!init()) {
             MessageBoxW(nullptr, L"Не удалось создать окно OpenGL 3.3. Проверьте драйвер видеокарты.",
-                        L"Импульсная арена", MB_ICONERROR | MB_OK);
+                        L"PROJECT STRIKE", MB_ICONERROR | MB_OK);
             if (window) glfwDestroyWindow(window);
             glfwTerminate();
             return 1;
