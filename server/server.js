@@ -7,6 +7,14 @@ import { WebSocketServer, WebSocket } from 'ws';
 
 const thisDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRoot = path.resolve(thisDir, '..');
+const MATCH_LENGTH = 300;
+const CAPTURE_SECONDS = 12;
+const ZONE_DEFINITIONS = [
+  { id: 'A', x: -14, z: -8 },
+  { id: 'B', x: 0, z: -8 },
+  { id: 'C', x: 14, z: -8 }
+];
+
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -21,6 +29,21 @@ const mime = {
 export function startServer({ port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0', staticRoot = defaultRoot } = {}) {
   const root = path.resolve(staticRoot);
   const players = new Map();
+  const points = ZONE_DEFINITIONS.map((zone) => ({
+    ...zone,
+    owner: 'NEUTRAL',
+    captureTeam: null,
+    progress: 0,
+    contested: false
+  }));
+
+  const game = {
+    status: 'active',
+    timeRemaining: MATCH_LENGTH,
+    scores: { BLUE: 0, RED: 0 },
+    winner: null,
+    matchNumber: 1
+  };
 
   const server = http.createServer((request, response) => {
     let pathname;
@@ -63,20 +86,93 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
   });
 
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
-  const snapshot = () => Array.from(players.values()).map((player) => ({ ...player }));
 
-  function broadcast(packet, except = null) {
-    const data = JSON.stringify(packet);
+  function teamCounts() {
+    const counts = { BLUE: 0, RED: 0 };
+    for (const player of players.values()) counts[player.team]++;
+    return counts;
+  }
+
+  function snapshot() {
+    return Array.from(players.values()).map((player) => ({
+      id: player.id,
+      name: player.name,
+      team: player.team,
+      x: player.x,
+      y: player.y,
+      z: player.z,
+      yaw: player.yaw,
+      points: player.points
+    }));
+  }
+
+  function publicState() {
+    return {
+      status: game.status,
+      timeRemaining: game.timeRemaining,
+      scores: { ...game.scores },
+      winner: game.winner,
+      matchNumber: game.matchNumber,
+      points: points.map((point) => ({
+        id: point.id,
+        owner: point.owner,
+        captureTeam: point.captureTeam,
+        progress: point.progress,
+        contested: point.contested
+      })),
+      players: snapshot()
+    };
+  }
+
+  function sendState() {
+    const packet = JSON.stringify({ type: 'state', ...publicState() });
     for (const client of wss.clients) {
-      if (client !== except && client.readyState === WebSocket.OPEN) client.send(data);
+      if (client.readyState === WebSocket.OPEN) client.send(packet);
+    }
+  }
+
+  function assignTeam() {
+    const counts = teamCounts();
+    return counts.BLUE <= counts.RED ? 'BLUE' : 'RED';
+  }
+
+  function resetMatch() {
+    game.status = 'active';
+    game.timeRemaining = MATCH_LENGTH;
+    game.scores = { BLUE: 0, RED: 0 };
+    game.winner = null;
+    game.matchNumber++;
+    for (const point of points) {
+      point.owner = 'NEUTRAL';
+      point.captureTeam = null;
+      point.progress = 0;
+      point.contested = false;
     }
   }
 
   wss.on('connection', (ws) => {
+    if (players.size >= 32) {
+      ws.close(1013, 'Server is full');
+      return;
+    }
+
     const id = randomUUID();
-    players.set(id, { id, name: 'Ranger', x: 0, y: 1.65, z: 0, yaw: 0 });
-    ws.send(JSON.stringify({ type: 'welcome', id, players: snapshot() }));
-    broadcast({ type: 'snapshot', players: snapshot() }, ws);
+    const team = assignTeam();
+    const spawnX = team === 'BLUE' ? -18 : 18;
+    const player = {
+      id,
+      name: 'RANGER',
+      team,
+      x: spawnX,
+      y: 1.65,
+      z: 16,
+      yaw: team === 'BLUE' ? 0.25 : -0.25,
+      points: 0
+    };
+    players.set(id, player);
+
+    ws.send(JSON.stringify({ type: 'welcome', id, team, players: snapshot(), state: publicState() }));
+    sendState();
 
     ws.on('message', (raw) => {
       let message;
@@ -85,8 +181,8 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
       if (!current || !message || typeof message !== 'object') return;
 
       if (message.type === 'hello') {
-        const name = String(message.name || 'Ranger').replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16);
-        current.name = name || 'Ranger';
+        const name = String(message.name || 'RANGER').replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16);
+        current.name = name || 'RANGER';
       }
 
       if (message.type === 'update') {
@@ -99,20 +195,91 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
         current.z = finite(message.z, current.z, -23, 23);
         current.yaw = finite(message.yaw, current.yaw, -100, 100);
         if (typeof message.name === 'string') {
-          current.name = message.name.replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16) || 'Ranger';
+          current.name = message.name.replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16) || 'RANGER';
         }
       }
     });
 
     ws.on('close', () => {
       players.delete(id);
-      broadcast({ type: 'snapshot', players: snapshot() });
+      sendState();
     });
-    ws.on('error', () => players.delete(id));
+    ws.on('error', () => {
+      players.delete(id);
+      sendState();
+    });
   });
 
-  const heartbeat = setInterval(() => broadcast({ type: 'snapshot', players: snapshot() }), 150);
-  heartbeat.unref?.();
+  let elapsed = 0;
+  const tickMs = 100;
+  const timer = setInterval(() => {
+    const dt = tickMs / 1000;
+
+    if (game.status === 'active') {
+      game.timeRemaining = Math.max(0, game.timeRemaining - dt);
+
+      for (const point of points) {
+        const nearby = Array.from(players.values()).filter((player) => {
+          const dx = player.x - point.x;
+          const dz = player.z - point.z;
+          return dx * dx + dz * dz <= 4.5 * 4.5;
+        });
+
+        const blueCount = nearby.filter((player) => player.team === 'BLUE').length;
+        const redCount = nearby.filter((player) => player.team === 'RED').length;
+        point.contested = blueCount > 0 && redCount > 0;
+
+        if (point.contested) continue;
+
+        const presentTeam = blueCount > 0 ? 'BLUE' : redCount > 0 ? 'RED' : null;
+        if (presentTeam) {
+          if (point.owner === presentTeam) {
+            point.progress = 0;
+            point.captureTeam = null;
+            game.scores[presentTeam] += dt;
+            for (const player of nearby) {
+              if (player.team === presentTeam) player.points += dt;
+            }
+          } else {
+            if (point.captureTeam !== presentTeam) {
+              point.captureTeam = presentTeam;
+              point.progress = 0;
+            }
+            point.progress = Math.min(1, point.progress + dt / CAPTURE_SECONDS);
+            if (point.progress >= 1) {
+              point.owner = presentTeam;
+              point.captureTeam = null;
+              point.progress = 0;
+              const capturers = nearby.filter((player) => player.team === presentTeam);
+              capturers.forEach((player) => { player.points += 25; });
+            }
+          }
+        } else if (point.progress > 0) {
+          point.progress = Math.max(0, point.progress - dt / 18);
+          if (point.progress === 0) point.captureTeam = null;
+        }
+
+        if (point.owner !== 'NEUTRAL' && !presentTeam) {
+          game.scores[point.owner] += dt;
+        }
+      }
+
+      if (game.timeRemaining <= 0) {
+        game.status = 'ended';
+        game.winner = game.scores.BLUE > game.scores.RED ? 'BLUE' :
+          game.scores.RED > game.scores.BLUE ? 'RED' : 'DRAW';
+      }
+    } else {
+      elapsed += dt;
+      if (elapsed >= 10) {
+        elapsed = 0;
+        resetMatch();
+      }
+    }
+
+    if (Math.floor(elapsed * 10) % 2 === 0) sendState();
+  }, tickMs);
+  timer.unref?.();
 
   server.listen(port, host, () => {
     const address = server.address();
@@ -123,7 +290,7 @@ export function startServer({ port = Number(process.env.PORT || 3000), host = pr
     server,
     wss,
     close() {
-      clearInterval(heartbeat);
+      clearInterval(timer);
       for (const client of wss.clients) client.close();
       wss.close();
       if (server.listening) server.close();
