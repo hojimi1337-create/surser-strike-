@@ -128,7 +128,7 @@ function createObjective(id, x, z) {
   group.add(center);
 
   scene.add(group);
-  objectives.set(id, { group, ring, beam, center, label, owner: 'NEUTRAL', progress: 0, captureTeam: null, x, z });
+  objectives.set(id, { group, ring, beam, center, label, owner: 'NEUTRAL', progress: 0, captureTeam: null, labelOwner: 'NEUTRAL', x, z });
 }
 
 function buildArena() {
@@ -267,9 +267,12 @@ function updateObjectiveVisuals(points) {
     visual.ring.material.color.setHex(owner.color);
     visual.beam.material.color.setHex(owner.color);
     visual.center.material.color.setHex(owner.color);
-    visual.label.material.map?.dispose();
-    visual.label.material.map = createLabelTexture(point.id, owner.css);
-    visual.label.material.needsUpdate = true;
+    if (visual.labelOwner !== visual.owner) {
+      visual.label.material.map?.dispose();
+      visual.label.material.map = createLabelTexture(point.id, owner.css);
+      visual.label.material.needsUpdate = true;
+      visual.labelOwner = visual.owner;
+    }
     if (point.captureTeam && point.progress > 0) {
       visual.ring.material.color.setHex(capture.color);
       visual.ring.scale.setScalar(1 + Math.min(0.22, visual.progress * 0.22));
