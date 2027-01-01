@@ -1,4 +1,4 @@
-name: Build VECTOR ARENA
+name: Build VECTOR ARENA for Windows
 
 on:
   push:
@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  package:
-    runs-on: ubuntu-latest
+  windows:
+    runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,23 +19,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Install dependencies
         run: npm install
 
-      - name: Validate JavaScript
+      - name: Check JavaScript
         run: npm run check
 
-      - name: Package game
-        run: |
-          mkdir -p package
-          cp -r index.html src server README.md package.json package/
-          cd package
-          zip -r ../VECTOR-ARENA.zip .
+      - name: Build standalone Windows EXE
+        run: npm run dist:win
 
-      - name: Upload downloadable ZIP
+      - name: Upload single-file Windows app
         uses: actions/upload-artifact@v4
         with:
-          name: VECTOR-ARENA
-          path: VECTOR-ARENA.zip
+          name: VECTOR-ARENA-Windows
+          path: release/*.exe
+          if-no-files-found: error
           retention-days: 30
