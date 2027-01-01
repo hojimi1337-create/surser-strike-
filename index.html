@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090d12">
-  <meta name="description" content="VECTOR ARENA — original browser-based arena FPS prototype">
+  <meta name="description" content="VECTOR ARENA — first-person relay collection arena">
   <title>VECTOR ARENA</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -20,14 +20,14 @@
   <div id="gameHud" class="game-hud hidden">
     <div class="center-marker"><i></i><i></i><i></i><i></i></div>
     <div class="bottom-left">
-      <div class="hud-label">SIMULATION</div>
-      <div class="shield-row"><span class="shield-icon">◆</span><strong>100</strong><small>SHIELD</small></div>
+      <div class="hud-label">STAMINA</div>
+      <div class="shield-row"><span class="shield-icon">◆</span><strong>100</strong><small>ENERGY</small></div>
     </div>
     <div class="bottom-right">
       <div class="hud-label">RELAY ORBS</div>
-      <div class="ammo-row"><strong id="scoreValue">000</strong><small>COLLECTED</small></div>
+      <div class="score-row"><strong id="scoreValue">000</strong><small>COLLECTED</small></div>
     </div>
-    <div id="hitMessage" class="hit-message"></div>
+    <div id="statusMessage" class="status-message"></div>
   </div>
 
   <div id="menu" class="menu-layer">
@@ -36,7 +36,7 @@
       <header class="menu-header">
         <div class="brand-lockup">
           <div class="brand-mark big">V</div>
-          <div><div class="brand-name">VECTOR <span>ARENA</span></div><div class="brand-sub">MULTIPLAYER COMBAT SIMULATION</div></div>
+          <div><div class="brand-name">VECTOR <span>ARENA</span></div><div class="brand-sub">MULTIPLAYER ARENA EXPERIENCE</div></div>
         </div>
         <div class="build-tag"><span class="live-dot"></span> PRE-ALPHA <b>0.1.0</b></div>
       </header>
