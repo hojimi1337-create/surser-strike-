@@ -1,30 +1,31 @@
 # VECTOR ARENA
 
-An original browser-based arena FPS prototype. It is not a Counter-Strike 2 copy and uses original, stylized sci-fi visuals rather than copied game assets.
+A standalone Windows desktop prototype of an original, stylized first-person arena game. It does not use Counter-Strike 2 assets or branding.
 
-## Included
-- First-person 3D training arena with keyboard/mouse controls and moving practice drones.
-- Graphics presets, render scale, field-of-view and shadow controls.
-- FPS counter and lightweight rendering options.
-- Optional multiplayer through a small Node.js WebSocket server. Players connected to the same server share positions.
-- GitHub Actions workflow that checks the project and packages a downloadable ZIP.
+## Windows
+Download `VECTOR-ARENA-0.1.0-Windows.exe` from the latest GitHub Actions artifact and double-click it. No Node.js, terminal, browser setup, or separate server launch is required. The app starts its local game server automatically.
 
-## Run locally
-1. Install Node.js 20 or newer.
-2. Open a terminal in the project folder.
-3. Run `npm install`.
-4. Run `npm start`.
-5. Open http://localhost:3000 in a browser.
-
-For multiplayer, run the server on a computer reachable by the other players and let them connect to that server address in the in-game Multiplayer panel. Configure the host's firewall/router as appropriate. The repository itself does not host a persistent game server.
+## Features
+- First-person 3D practice arena with keyboard/mouse controls and moving practice drones.
+- Graphics presets, render scale, field-of-view, shadows, effects, and FPS counter.
+- Three.js bundled into the application, so the game renderer does not need an internet connection.
+- Local WebSocket server starts with the desktop app. Other players can connect only if the host machine is reachable on the network and its firewall permits the connection.
+- GitHub Actions builds a single portable Windows x64 executable.
 
 ## Controls
 - WASD: move
 - Mouse: look around
-- Left mouse button: fire a harmless visual energy pulse at practice drones
+- Left mouse button: energy pulse for practice targets
 - Shift: sprint
 - Space: jump
-- Escape: release the mouse / pause
+- Escape: release mouse / pause
 
-## Notes
-Three.js is loaded from jsDelivr, so the first launch requires an internet connection. This is an early prototype, not a finished competitive game or matchmaking service.
+## Developer commands
+Requires Node.js 20+:
+- `npm install`
+- `npm run build:web`
+- `npm run desktop` for desktop development
+- `npm start` to run the web version
+- `npm run dist:win` to build the Windows portable executable
+
+This is an early prototype, not a finished competitive shooter or public matchmaking service. An internet-wide multiplayer service needs a separately hosted server.
