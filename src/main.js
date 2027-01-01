@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import * as THREE from 'three';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('gameCanvas');
@@ -350,9 +350,9 @@ function connectMultiplayer() {
   let address = supplied;
   if (!address) {
     const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    address = scheme + '//' + location.hostname + ':3000';
+    address = scheme + '//' + location.host;
   }
-  if (address.startsWith('http://')) address = 'ws://' + address.slice(7);
+  if (!/^wss?:\\/\\//i.test(address)) address = (location.protocol === 'https:' ? 'wss://' : 'ws://') + address;\n  if (address.startsWith('http://')) address = 'ws://' + address.slice(7);
   if (address.startsWith('https://')) address = 'wss://' + address.slice(8);
   if (!address.endsWith('/ws')) address = address.replace(/\/$/, '') + '/ws';
 
@@ -495,4 +495,9 @@ function bindSettings() {
 
 bindSettings();
 init();
-showToast('Arena ready — start training or connect to a server');
+if (new URLSearchParams(location.search).has('desktop')) {
+  networkStatus.textContent = 'LOCAL SERVER READY';
+  $('hostAddressInfo').textContent = 'LOCAL SERVER READY • PORT ' + location.port;
+  $('serverAddress').placeholder = 'Auto-connect to this PC';
+}
+showToast('Arena ready — press START TRAINING');
