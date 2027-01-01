@@ -1,4 +1,4 @@
-name: Build PULSE ARENA
+name: Build PROJECT STRIKE
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pulse-arena-windows-${{ github.ref }}
+  group: project-strike-windows-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,14 +35,14 @@ jobs:
       - name: Проверить EXE
         shell: pwsh
         run: |
-          $file = "build/bin/Release/PulseArena.exe"
-          if (!(Test-Path $file)) { throw "PulseArena.exe не найден" }
+          $file = "build/bin/Release/ProjectStrike.exe"
+          if (!(Test-Path $file)) { throw "ProjectStrike.exe не найден" }
           Get-Item $file | Format-List FullName,Length
 
       - name: Загрузить один EXE
         uses: actions/upload-artifact@v4
         with:
-          name: PULSE-ARENA-Windows
-          path: build/bin/Release/PulseArena.exe
+          name: PROJECT-STRIKE-Windows
+          path: build/bin/Release/ProjectStrike.exe
           if-no-files-found: error
           retention-days: 30
