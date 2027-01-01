@@ -1,33 +1,45 @@
-# VECTOR ARENA 0.2.0
+# PULSE ARENA — нативная сборка C++17
 
-An original, standalone Windows first-person arena game built around team-based control points. This is not a Counter-Strike 2 clone and does not use its maps, models, sounds, logos, or code.
+Самостоятельная 3D-арена от первого лица. Геометрия создаётся из примитивов; код, карты, модели, звуки и логотипы Valve не используются.
 
-## Included
-- First-person movement, sprint, jump, mouse look, and a 3D arena.
-- Team assignment that keeps Blue and Red balanced.
-- Three control zones, 12-second capture, contested zones, 5-minute matches, and team scoring.
-- Live roster / scoreboard (hold Tab), match clock, and objective indicators.
-- Low / Balanced / High / Ultra graphics presets, render scale, FOV, shadows, effects, and FPS counter.
-- Optional network play over WebSocket. The desktop app starts a local server automatically.
-- Portable Windows x64 executable built by GitHub Actions.
+## Что реализовано
 
-## Start on Windows
-Download `VECTOR-ARENA-0.2.0-Windows.exe` from the latest GitHub Actions artifact and double-click it. No Node.js, terminal, browser setup, or separate server launch is needed.
+- C++17, собственный игровой цикл и рендер на OpenGL 3.3 Core.
+- GLFW — окно, клавиатура и захват мыши; GLM — векторы и матрицы; stb_image — загрузка пользовательской текстуры пола из `assets/floor.png` (если файл добавлен).
+- Вид от первого лица, WASD, мышь, прыжок и столкновения с ящиками/стенами по AABB.
+- Аркадные импульсы: попадание отмечает цель, временно убирает её с арены и возвращает на точку появления. Без реалистичного моделирования оружия и графичных эффектов.
+- Перезарядка, визуальная отдача камеры, щит, очки, прицел, таймер, экран результата и меню.
+- Простые боты с перемещением по арене.
+- Экспериментальный LAN-режим: автоматическое обнаружение игроков и обмен позициями/событиями по UDP в одной локальной сети. Для соединения разрешите PulseArena.exe в брандмауэре Windows. Интернет-сервер и матчмейкинг не предоставляются.
+- Геометрия и базовые текстуры создаются программно, поэтому внешние ассеты не нужны.
 
-## Multiplayer
-One player launches the game and hosts the session. The host address and port appear in the menu. Friends enter that address in Server Address and select CONNECT. The host computer must be reachable on the LAN and allow the app through its firewall. Playing over the public internet requires a publicly reachable dedicated host or relay; the GitHub repository does not run a persistent game server.
+## Скачать Windows EXE
 
-## Controls
-- WASD: move
-- Mouse: look
-- Shift: sprint
-- Space: jump
-- Tab: show team roster
-- Escape: release mouse / pause
+Открой вкладку **Actions**, выбери последний успешный запуск **Build PULSE ARENA**, затем скачай артефакт **PULSE-ARENA-Windows**. Внутри находится один файл `PulseArena.exe`. Его можно запустить двойным щелчком.
 
-## Developer commands
-Requires Node.js 20+:
-- `npm install`
-- `npm run desktop`
-- `npm start`
-- `npm run dist:win`
+Запуск сборки также доступен через **Actions → Build PULSE ARENA → Run workflow**.
+
+## Управление
+
+- WASD — движение
+- Мышь — обзор
+- ЛКМ — аркадный импульс
+- R — перезарядка
+- Пробел — прыжок
+- Esc — меню/пауза
+- Enter — начать матч
+
+## Сборка вручную
+
+Требуются CMake 3.24+, Visual Studio 2022 с компонентом Desktop development with C++, а также доступ к GitHub для загрузки GLFW, GLM и stb_image.
+
+```powershell
+cmake -S . -B build -A x64
+cmake --build build --config Release
+```
+
+Исполняемый файл: `build/bin/PulseArena.exe`.
+
+## Локальная сеть
+
+Все участники должны находиться в одной LAN/Wi-Fi сети. UDP-пакеты передаются через порт 27660. Это ранний peer-to-peer прототип: синхронизируются позиции игроков и события отметки, но нет выделенного сервера, защиты от подмены пакетов или публичного интернет-матчмейкинга.
