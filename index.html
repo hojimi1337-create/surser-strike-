@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d12">
+  <meta name="description" content="VECTOR ARENA — original browser-based arena FPS prototype">
+  <title>VECTOR ARENA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="3D arena"></canvas>
+
+  <div class="top-hud">
+    <div class="hud-brand"><span class="brand-mark">V</span><span>VECTOR <b>ARENA</b></span></div>
+    <div class="hud-status"><span class="live-dot"></span><span id="networkStatus">OFFLINE TRAINING</span></div>
+    <div class="hud-fps"><span id="fpsValue">--</span><small>FPS</small></div>
+  </div>
+
+  <div id="gameHud" class="game-hud hidden">
+    <div class="crosshair"><i></i><i></i><i></i><i></i></div>
+    <div class="bottom-left">
+      <div class="hud-label">SIMULATION</div>
+      <div class="shield-row"><span class="shield-icon">◆</span><strong>100</strong><small>SHIELD</small></div>
+    </div>
+    <div class="bottom-right">
+      <div class="hud-label">ENERGY PULSE</div>
+      <div class="ammo-row"><strong id="scoreValue">000</strong><small>DRONE TAGS</small></div>
+    </div>
+    <div id="hitMessage" class="hit-message"></div>
+  </div>
+
+  <div id="menu" class="menu-layer">
+    <div class="menu-noise"></div>
+    <main class="menu-shell">
+      <header class="menu-header">
+        <div class="brand-lockup">
+          <div class="brand-mark big">V</div>
+          <div><div class="brand-name">VECTOR <span>ARENA</span></div><div class="brand-sub">MULTIPLAYER COMBAT SIMULATION</div></div>
+        </div>
+        <div class="build-tag"><span class="live-dot"></span> PRE-ALPHA <b>0.1.0</b></div>
+      </header>
+
+      <section class="menu-content">
+        <div class="menu-copy">
+          <div class="eyebrow"><span></span> TRAIN. CONNECT. COMPETE.</div>
+          <h1>ENTER THE<br><em>ARENA.</em></h1>
+          <p class="lead">A fast, lightweight arena prototype. Tune your visuals, practice your aim, or connect to a multiplayer server.</p>
+          <div class="menu-actions">
+            <button id="playButton" class="primary-button"><span class="play-triangle">▶</span> START TRAINING <b>↗</b></button>
+            <button id="settingsButton" class="secondary-button"><span>⚙</span> GRAPHICS & SETTINGS</button>
+          </div>
+          <div class="control-hint"><span>W A S D</span> MOVE <i></i> <span>MOUSE</span> LOOK <i></i> <span>CLICK</span> PULSE
+          </div>
+        </div>
+
+        <aside class="right-panel">
+          <div class="panel-topline"><span>01 / SESSION</span><span class="panel-line"></span></div>
+          <div class="session-card">
+            <div class="session-art"><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div><div class="art-core">V</div><div class="art-cross">+</div></div>
+            <div class="session-info"><div class="session-title">TRAINING GROUNDS</div><div class="session-meta">SOLO PRACTICE <span>•</span> DRONE RANGE</div></div>
+            <div class="session-ready">READY</div>
+          </div>
+          <div class="panel-topline multi-top"><span>02 / MULTIPLAYER</span><span class="panel-line"></span></div>
+          <div class="network-card">
+            <label for="serverAddress">SERVER ADDRESS</label>
+            <input id="serverAddress" type="text" spellcheck="false" placeholder="ws://localhost:3000" value="">
+            <div class="network-actions"><button id="connectButton" class="connect-button">CONNECT</button><span id="playerCount">0 PLAYERS ONLINE</span></div>
+            <p>Connect to a running VECTOR ARENA server. Hosting is separate from GitHub Pages.</p>
+          </div>
+        </aside>
+      </section>
+
+      <section id="settingsPanel" class="settings-panel hidden">
+        <div class="settings-heading"><div><div class="eyebrow">CUSTOMIZE YOUR EXPERIENCE</div><h2>GRAPHICS <em>& PERFORMANCE</em></h2></div><button id="closeSettings" class="close-button" aria-label="Close settings">×</button></div>
+        <div class="settings-grid">
+          <div class="setting-card"><label for="qualityPreset">QUALITY PRESET</label><select id="qualityPreset"><option value="low">Low — maximum performance</option><option value="balanced" selected>Balanced</option><option value="high">High — sharper visuals</option><option value="ultra">Ultra — visual quality</option></select><p>Presets adjust render scale, shadows and effects.</p></div>
+          <div class="setting-card"><div class="setting-label"><label for="renderScale">RENDER SCALE</label><output id="renderScaleValue">85%</output></div><input id="renderScale" type="range" min="50" max="100" step="5" value="85"><p>Lower values can improve performance on slower PCs.</p></div>
+          <div class="setting-card"><div class="setting-label"><label for="fovRange">FIELD OF VIEW</label><output id="fovValue">90°</output></div><input id="fovRange" type="range" min="65" max="110" step="1" value="90"><p>Changes the camera's viewing angle.</p></div>
+          <div class="setting-card toggle-card"><div><label for="shadowsToggle">DYNAMIC SHADOWS</label><p>Turn off to reduce GPU work.</p></div><input id="shadowsToggle" type="checkbox" checked></div>
+          <div class="setting-card toggle-card"><div><label for="effectsToggle">ARENA EFFECTS</label><p>Decorative glow and pulse effects.</p></div><input id="effectsToggle" type="checkbox" checked></div>
+          <div class="setting-card toggle-card"><div><label for="fpsToggle">SHOW FPS COUNTER</label><p>Display the live frame rate.</p></div><input id="fpsToggle" type="checkbox" checked></div>
+        </div>
+        <div class="settings-footer"><span>SETTINGS APPLY IMMEDIATELY</span><button id="doneSettings" class="primary-button small-button">DONE <b>✓</b></button></div>
+      </section>
+
+      <footer class="menu-footer"><span>VECTOR ARENA <b>© 2027</b></span><span>ORIGINAL PROTOTYPE <i></i> THREE.JS</span><a href="https://github.com/hojimi1337-create/surser-strike-" target="_blank" rel="noreferrer">SOURCE ↗</a></footer>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
