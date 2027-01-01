@@ -1,31 +1,33 @@
-# VECTOR ARENA
+# VECTOR ARENA 0.2.0
 
-A standalone Windows desktop prototype of an original, non-combat first-person arena game.
+An original, standalone Windows first-person arena game built around team-based control points. This is not a Counter-Strike 2 clone and does not use its maps, models, sounds, logos, or code.
 
-## Windows
-Download `VECTOR-ARENA-0.1.0-Windows.exe` from the latest GitHub Actions artifact and double-click it. No Node.js, terminal, browser setup, or separate server launch is required. The app starts its local game server automatically.
+## Included
+- First-person movement, sprint, jump, mouse look, and a 3D arena.
+- Team assignment that keeps Blue and Red balanced.
+- Three control zones, 12-second capture, contested zones, 5-minute matches, and team scoring.
+- Live roster / scoreboard (hold Tab), match clock, and objective indicators.
+- Low / Balanced / High / Ultra graphics presets, render scale, FOV, shadows, effects, and FPS counter.
+- Optional network play over WebSocket. The desktop app starts a local server automatically.
+- Portable Windows x64 executable built by GitHub Actions.
 
-## Features
-- First-person 3D arena with keyboard/mouse controls, sprinting, and jumping.
-- Floating relay orbs that are collected by walking into them.
-- Graphics presets, render scale, field-of-view, shadows, effects, and FPS counter.
-- Three.js bundled into the application; the game renderer does not need an internet connection.
-- Local WebSocket server starts with the desktop app. Other players can connect only if the host machine is reachable on the network and its firewall permits the connection.
-- GitHub Actions builds a single portable Windows x64 executable.
+## Start on Windows
+Download `VECTOR-ARENA-0.2.0-Windows.exe` from the latest GitHub Actions artifact and double-click it. No Node.js, terminal, browser setup, or separate server launch is needed.
+
+## Multiplayer
+One player launches the game and hosts the session. The host address and port appear in the menu. Friends enter that address in Server Address and select CONNECT. The host computer must be reachable on the LAN and allow the app through its firewall. Playing over the public internet requires a publicly reachable dedicated host or relay; the GitHub repository does not run a persistent game server.
 
 ## Controls
 - WASD: move
-- Mouse: look around
+- Mouse: look
 - Shift: sprint
 - Space: jump
+- Tab: show team roster
 - Escape: release mouse / pause
 
 ## Developer commands
 Requires Node.js 20+:
 - `npm install`
-- `npm run build:web`
-- `npm run desktop` for desktop development
-- `npm start` to run the web version
-- `npm run dist:win` to build the Windows portable executable
-
-This is an early prototype, not a finished competitive shooter or public matchmaking service. An internet-wide multiplayer service needs a separately hosted server.
+- `npm run desktop`
+- `npm start`
+- `npm run dist:win`
