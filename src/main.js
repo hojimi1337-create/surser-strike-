@@ -30,11 +30,8 @@ let yaw = 0;
 let pitch = 0;
 let verticalVelocity = 0;
 let grounded = true;
-let shotCooldown = 0;
 const keys = Object.create(null);
-const drones = [];
-const pulses = [];
-const raycaster = new THREE.Raycaster();
+const orbs = [];
 const direction = new THREE.Vector3();
 const player = { position: new THREE.Vector3(0, 1.65, 12), speed: 7.5, name: 'Ranger' };
 
@@ -43,7 +40,7 @@ const materials = {
   wall: new THREE.MeshStandardMaterial({ color: 0x29363a, roughness: 0.82 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x10191d, roughness: 0.8 }),
   accent: new THREE.MeshStandardMaterial({ color: 0xb7f35c, emissive: 0x355d16, emissiveIntensity: 0.7 }),
-  drone: new THREE.MeshStandardMaterial({ color: 0x9fe5df, emissive: 0x1c7978, emissiveIntensity: 1.2, metalness: 0.45, roughness: 0.28 })
+  orb: new THREE.MeshStandardMaterial({ color: 0x9fe5df, emissive: 0x1c7978, emissiveIntensity: 1.2, metalness: 0.35, roughness: 0.28 })
 };
 
 function showToast(message) {
@@ -62,9 +59,9 @@ function makeBox(x, y, z, sx, sy, sz, material, cast = true) {
   return mesh;
 }
 
-function createDrone(index) {
+function createOrb(index) {
   const group = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.48, 1), materials.drone);
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), materials.orb);
   core.castShadow = true;
   group.add(core);
   const ring = new THREE.Mesh(
@@ -73,12 +70,21 @@ function createDrone(index) {
   );
   ring.rotation.x = Math.PI / 2;
   group.add(ring);
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf2ffe0 }));
-  eye.position.set(0, 0, 0.45);
-  group.add(eye);
+  const smallRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.48, 0.025, 6, 20),
+    new THREE.MeshBasicMaterial({ color: 0xd8ffae })
+  );
+  smallRing.rotation.y = Math.PI / 2;
+  group.add(smallRing);
   group.position.set(Math.cos(index * 1.25) * 9, 2.2 + (index % 2), Math.sin(index * 1.25) * 8);
   scene.add(group);
-  drones.push({ group, baseX: group.position.x, baseZ: group.position.z, phase: index * 1.4, hitAt: 0 });
+  orbs.push({
+    group,
+    baseX: group.position.x,
+    baseZ: group.position.z,
+    phase: index * 1.4,
+    respawnIn: 0
+  });
 }
 
 function buildArena() {
@@ -110,7 +116,7 @@ function buildArena() {
     const pillar = makeBox(-19 + i * 5.4, 2.2, -22, 0.45, 4.4, 0.45, materials.accent, false);
     pillar.material = materials.accent;
   }
-  for (let i = 0; i < 6; i++) createDrone(i);
+  for (let i = 0; i < 8; i++) createOrb(i);
 }
 
 function init() {
@@ -166,7 +172,7 @@ function applySettings() {
   renderer.shadowMap.enabled = shadowsEnabled;
   renderer.shadowMap.needsUpdate = true;
   materials.accent.emissiveIntensity = effectsEnabled ? 0.7 : 0;
-  materials.drone.emissiveIntensity = effectsEnabled ? 1.2 : 0.25;
+  materials.orb.emissiveIntensity = effectsEnabled ? 1.2 : 0.25;
   applyRenderScale();
 }
 
@@ -192,43 +198,15 @@ function updateScore() {
   scoreValue.textContent = String(score).padStart(3, '0');
 }
 
-function pulseAt(position) {
-  if (!effectsEnabled) return;
-  const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xcaff82, transparent: true, opacity: 0.9 })
-  );
-  mesh.position.copy(position);
-  scene.add(mesh);
-  pulses.push({ mesh, life: 0.28, maxLife: 0.28 });
-}
-
-function firePulse() {
-  if (!playing || document.pointerLockElement !== canvas || shotCooldown > 0) return;
-  shotCooldown = 0.22;
-  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-  const targets = drones.filter((d) => d.hitAt <= 0).map((d) => d.group.children[0]);
-  const hits = raycaster.intersectObjects(targets, false);
-  if (hits.length && hits[0].distance < 45) {
-    const drone = drones.find((d) => d.group.children[0] === hits[0].object);
-    if (drone) {
-      drone.hitAt = 1.1;
-      drone.group.visible = false;
-      score += 1;
-      updateScore();
-      pulseAt(hits[0].point);
-      const message = $('hitMessage');
-      message.textContent = 'DRONE TAGGED +1';
-      message.style.opacity = '1';
-      window.setTimeout(() => { message.style.opacity = '0'; }, 520);
-    }
-  }
-}
-
-function respawnDrone(drone) {
-  drone.group.position.set(drone.baseX, 2.2 + (Math.random() * 1.8), drone.baseZ);
-  drone.group.visible = true;
-  drone.hitAt = 0;
+function collectOrb(orb) {
+  orb.respawnIn = 2.5;
+  orb.group.visible = false;
+  score += 1;
+  updateScore();
+  const message = $('hitMessage');
+  message.textContent = 'RELAY ORB COLLECTED +1';
+  message.style.opacity = '1';
+  window.setTimeout(() => { message.style.opacity = '0'; }, 650);
 }
 
 function updateMovement(dt) {
@@ -262,36 +240,23 @@ function updateMovement(dt) {
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
 }
 
-function updateDrones(dt, elapsed) {
-  drones.forEach((drone, index) => {
-    if (drone.hitAt > 0) {
-      drone.hitAt -= dt;
-      if (drone.hitAt <= 0) respawnDrone(drone);
-      return;
+function updateOrbs(dt, elapsed) {
+  orbs.forEach((orb, index) => {
+    if (orb.respawnIn > 0) {
+      orb.respawnIn -= dt;
+      if (orb.respawnIn > 0) return;
+      orb.group.visible = true;
     }
-    const phase = elapsed * 0.75 + drone.phase;
-    drone.group.position.x = drone.baseX + Math.sin(phase) * 1.5;
-    drone.group.position.z = drone.baseZ + Math.cos(phase * 0.8) * 1.2;
-    drone.group.position.y = 2.5 + Math.sin(phase * 1.7) * 0.55 + (index % 2) * 0.4;
-    drone.group.rotation.y += dt * 0.65;
-    drone.group.rotation.z = Math.sin(phase) * 0.12;
-  });
-}
 
-function updatePulses(dt) {
-  for (let i = pulses.length - 1; i >= 0; i--) {
-    const pulse = pulses[i];
-    pulse.life -= dt;
-    const t = Math.max(0, pulse.life / pulse.maxLife);
-    pulse.mesh.scale.setScalar(1 + (1 - t) * 2.8);
-    pulse.mesh.material.opacity = t;
-    if (pulse.life <= 0) {
-      scene.remove(pulse.mesh);
-      pulse.mesh.geometry.dispose();
-      pulse.mesh.material.dispose();
-      pulses.splice(i, 1);
-    }
-  }
+    const phase = elapsed * 0.75 + orb.phase;
+    orb.group.position.x = orb.baseX + Math.sin(phase) * 1.5;
+    orb.group.position.z = orb.baseZ + Math.cos(phase * 0.8) * 1.2;
+    orb.group.position.y = 2.2 + Math.sin(phase * 1.7) * 0.55 + (index % 2) * 0.4;
+    orb.group.rotation.y += dt * 0.65;
+    orb.group.rotation.z = Math.sin(phase) * 0.12;
+
+    if (orb.group.position.distanceTo(player.position) < 1.6) collectOrb(orb);
+  });
 }
 
 function updateFps(dt) {
@@ -307,10 +272,8 @@ function updateFps(dt) {
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  shotCooldown = Math.max(0, shotCooldown - dt);
   if (playing && document.pointerLockElement === canvas) updateMovement(dt);
-  updateDrones(dt, clock.elapsedTime);
-  updatePulses(dt);
+  updateOrbs(dt, clock.elapsedTime);
   updateFps(dt);
   if (socket && socket.readyState === WebSocket.OPEN && playing && clock.elapsedTime - lastNetworkSend > 0.08) {
     socket.send(JSON.stringify({
@@ -328,6 +291,7 @@ function animate() {
 
 function startTraining() {
   playing = true;
+  showToast('Collect relay orbs by walking into them');
   menu.classList.add('hidden');
   gameHud.classList.remove('hidden');
   canvas.requestPointerLock?.();
@@ -489,9 +453,6 @@ function bindSettings() {
     pitch -= event.movementY * 0.0022;
     pitch = THREE.MathUtils.clamp(pitch, -1.48, 1.48);
   });
-  document.addEventListener('mousedown', (event) => {
-    if (event.button === 0) firePulse();
-  });
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement !== canvas && playing) pauseGame();
   });
@@ -504,4 +465,4 @@ if (new URLSearchParams(location.search).has('desktop')) {
   $('hostAddressInfo').textContent = 'LOCAL SERVER READY • PORT ' + location.port;
   $('serverAddress').placeholder = 'Auto-connect to this PC';
 }
-showToast('Arena ready — press START TRAINING');
+showToast('Arena ready — collect the floating relay orbs');
