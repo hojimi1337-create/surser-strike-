@@ -2,16 +2,54 @@
   "name": "vector-arena",
   "version": "0.1.0",
   "private": true,
-  "description": "Original browser-based multiplayer arena FPS prototype",
+  "description": "Standalone Windows arena FPS prototype",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "start": "node server/server.js",
-    "check": "node --check server/server.js && node --check src/main.js"
+    "desktop": "electron .",
+    "build:web": "esbuild src/main.js --bundle --platform=browser --format=esm --outfile=dist/main.bundle.js --minify",
+    "check": "node --check server/server.js && node --check electron/main.cjs && node --check src/main.js",
+    "dist:win": "npm run build:web && electron-builder --win portable --x64 --publish never"
   },
   "dependencies": {
+    "three": "^0.180.0",
     "ws": "^8.18.3"
+  },
+  "main": "electron/main.cjs",
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.1",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "com.vectorarena.game",
+    "productName": "VECTOR ARENA",
+    "asar": true,
+    "files": [
+      "index.html",
+      "src/style.css",
+      "server/**/*",
+      "electron/**/*",
+      "dist/**/*",
+      "package.json",
+      "!src/main.js"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "VECTOR-ARENA-${version}-Windows.${ext}"
+    }
   }
 }
