@@ -352,7 +352,11 @@ function connectMultiplayer() {
     const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
     address = scheme + '//' + location.host;
   }
-  if (!/^wss?:\\/\\//i.test(address)) address = (location.protocol === 'https:' ? 'wss://' : 'ws://') + address;\n  if (address.startsWith('http://')) address = 'ws://' + address.slice(7);
+  if (!address.startsWith('ws://') && !address.startsWith('wss://')) {
+    address = (location.protocol === 'https:' ? 'wss://' : 'ws://') + address;
+  }
+  if (address.startsWith('http://')) address = 'ws://' + address.slice(7);
+  if (address.startsWith('https://')) address = 'wss://' + address.slice(8);
   if (address.startsWith('https://')) address = 'wss://' + address.slice(8);
   if (!address.endsWith('/ws')) address = address.replace(/\/$/, '') + '/ws';
 
