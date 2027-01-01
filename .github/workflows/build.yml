@@ -35,7 +35,7 @@ jobs:
       - name: Проверить EXE
         shell: pwsh
         run: |
-          $file = "build/bin/PulseArena.exe"
+          $file = "build/bin/Release/PulseArena.exe"
           if (!(Test-Path $file)) { throw "PulseArena.exe не найден" }
           Get-Item $file | Format-List FullName,Length
 
